@@ -1988,6 +1988,8 @@ body.tv-mode .player-overlay.open .mobile-ep-ui { display:none !important; }
       <div class="plan-name">Flavio Home La Totale</div>
       <div class="plan-price plan-trial">Essai gratuit pendant 7 jours puis 5,99 €</div>
       <div class="plan-noengage">Sans engagement</div>
+      <input id="subscribeEmail" type="email" placeholder="Votre adresse e-mail" autocomplete="email"
+        style="width:100%;box-sizing:border-box;padding:14px;margin-bottom:16px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:#fff;font-size:1rem;text-align:center;">
       <button class="btn-gold" onclick="startSubscription()">S'abonner</button>
       <div id="paypal-message" class="plan-noengage"></div>
     </div>
@@ -8374,9 +8376,22 @@ let paypalRendered = false;
 // Crée l'abonnement côté serveur, puis redirige dans le même onglet vers PayPal
 async function startSubscription(){
   const msg = document.getElementById('paypal-message');
+  const email = (document.getElementById('subscribeEmail').value || '').trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    msg.textContent = 'Saisissez une adresse e-mail valide.';
+    return;
+  }
   msg.textContent = 'Redirection vers PayPal…';
   try{
-    const r = await fetch(API_URL + '/subscribe', { method:'POST' });
+    const r = await fetch(API_URL + '/subscribe', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        email,
+        prenom: (pendingSignup && pendingSignup.prenom) || '',
+        nom: (pendingSignup && pendingSignup.nom) || ''
+      })
+    });
     const d = await r.json().catch(()=>({}));
     if(d.url){ window.location.href = d.url; return; }
     msg.textContent = 'Abonnement impossible pour le moment. Réessayez.';
@@ -8400,6 +8415,8 @@ function goToPlans(){
   document.body.classList.remove('has-bottom-nav');
   showScreen('plansScreen');
   renderPayPalButton();
+  const em = document.getElementById('subscribeEmail');
+  if(em && pendingSignup && pendingSignup.email && !em.value) em.value = pendingSignup.email;
   try{
     if(location.hash !== '#' + PLANS_SLUG) history.pushState(null, '', '#' + PLANS_SLUG);
   }catch(e){}
