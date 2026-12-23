@@ -1988,10 +1988,7 @@ body.tv-mode .player-overlay.open .mobile-ep-ui { display:none !important; }
       <div class="plan-name">Flavio Home La Totale</div>
       <div class="plan-price plan-trial">Essai gratuit pendant 7 jours puis 5,99 €</div>
       <div class="plan-noengage">Sans engagement</div>
-      <input id="subscribeEmail" type="email" placeholder="Votre adresse e-mail" autocomplete="email"
-        style="width:100%;box-sizing:border-box;padding:14px;margin-bottom:16px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:#fff;font-size:1rem;text-align:center;">
-      <button class="btn-gold" onclick="startSubscription()">S'abonner</button>
-      <div id="paypal-message" class="plan-noengage"></div>
+      <div class="plan-noengage" style="color:#fff;font-size:1rem;line-height:1.5;margin:0 0 8px;">Pour paiement, passez par <strong>Wero</strong> et indiquez l'adresse e-mail <strong>flaviohome3@gmail.com</strong>.<br>Un code vous sera donné dans les minutes ou heures qui suivront, afin d'accéder à votre contenu en le rentrant dans la page se connecter !</div>
     </div>
     <div class="plan-section">
       <h3>Chaînes et plateformes</h3>
@@ -2030,10 +2027,29 @@ body.tv-mode .player-overlay.open .mobile-ep-ui { display:none !important; }
     <div class="plans-title">Rentrer votre code</div>
     <div class="plans-sub">Saisissez le code reçu par e-mail après votre abonnement</div>
     <div class="plan-card">
-      <input id="accessCode" type="text" placeholder="VID-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"
+      <input id="accessCode" type="text" placeholder="VID-XXXX-XXXX" oninput="formatAccessCode(this)" autocomplete="off" autocapitalize="characters" spellcheck="false"
         style="width:100%;box-sizing:border-box;padding:14px;margin-bottom:16px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:#fff;font-size:1.1rem;letter-spacing:.08em;text-transform:uppercase;text-align:center;">
       <button class="btn-gold" onclick="submitAccessCode()">Se connecter</button>
       <div id="codeMessage" class="plan-noengage" style="margin-top:14px;min-height:1.2em;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ESPACE CLIENT ═══ -->
+<div id="accountScreen" class="screen">
+  <div class="plans-box">
+    <div class="plans-title">Mon compte</div>
+    <div class="plan-card" style="text-align:left;">
+      <div class="acc-row"><span>Nom</span><strong id="accName">…</strong></div>
+      <div class="acc-row"><span>E-mail</span><strong id="accEmail">…</strong></div>
+      <div class="acc-row"><span>Abonnement</span><strong id="accPlan">…</strong></div>
+      <div class="acc-row"><span>Statut</span><strong id="accStatus">…</strong></div>
+      <div style="margin:22px 0 8px;font-weight:600;">Prochains prélèvements</div>
+      <ul id="accBills" style="margin:0 0 22px;padding-left:20px;color:var(--muted);line-height:1.8;"></ul>
+      <button class="btn-gold" id="accCancelBtn" onclick="cancelSubscription()" style="width:100%;">Résilier mon abonnement</button>
+      <button onclick="goToProfiles()" style="width:100%;margin-top:12px;background:none;border:1px solid rgba(255,255,255,0.25);color:#fff;padding:12px;border-radius:4px;cursor:pointer;">Retour aux profils</button>
+      <button onclick="logoutAccount()" style="width:100%;margin-top:12px;background:none;border:none;color:var(--muted);padding:8px;cursor:pointer;">Se déconnecter</button>
+      <div id="accMessage" class="plan-noengage" style="margin-top:14px;min-height:1.2em;"></div>
     </div>
   </div>
 </div>
@@ -2045,6 +2061,7 @@ body.tv-mode .player-overlay.open .mobile-ep-ui { display:none !important; }
   <div class="profiles-grid" id="profilesGrid"></div>
   <div class="profiles-actions">
     <button class="btn-outline" onclick="toggleEditMode()">Modifier les profils</button>
+    <button class="btn-outline" onclick="goToAccount()">Mon compte</button>
   </div>
 </div>
 
@@ -8308,6 +8325,8 @@ let authSending=false;
 let pendingSignup=null; // inscription en attente de paiement (mémoire seule)
 async function handleAuth(){
   if(authSending) return;
+  // Connexion : toujours par code, sans demander e-mail ni mot de passe
+  if(!isSignup){ goToCodeLogin(); return; }
   const email=document.getElementById('email').value.trim();
   const pw=document.getElementById('password').value;
   if(!email||!pw) return showToast('Veuillez remplir tous les champs');
@@ -8328,10 +8347,136 @@ async function handleAuth(){
   goToProfiles();
 }
 
+
+// ══════════════════════════════════════════
+//  AFFICHER / MASQUER LE MOT DE PASSE
+// ══════════════════════════════════════════
+const PW_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const PW_EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>';
+
+function addPasswordToggles(){
+  document.querySelectorAll('input[type="password"]').forEach(inp => {
+    if (inp.dataset.pwToggle) return;
+    inp.dataset.pwToggle = '1';
+    const wrap = document.createElement('div');
+    wrap.className = 'pw-wrap';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pw-toggle';
+    btn.setAttribute('aria-label', 'Afficher le mot de passe');
+    btn.innerHTML = PW_EYE;
+    btn.addEventListener('click', () => {
+      const shown = inp.type === 'text';
+      inp.type = shown ? 'password' : 'text';
+      btn.innerHTML = shown ? PW_EYE : PW_EYE_OFF;
+      btn.setAttribute('aria-label', shown ? 'Afficher le mot de passe' : 'Masquer le mot de passe');
+    });
+    wrap.appendChild(btn);
+  });
+}
+window.addEventListener('load', addPasswordToggles);
+
+// ══════════════════════════════════════════
+//  ESPACE CLIENT
+// ══════════════════════════════════════════
+function getSession(){
+  try{ return JSON.parse(localStorage.getItem('flavio_session')||'null'); }catch(e){ return null; }
+}
+function goToAccount(){
+  if(!getSession() || !getSession().token){ goToCodeLogin(); return; }
+  document.body.classList.remove('has-bottom-nav');
+  showScreen('accountScreen');
+  loadAccount();
+}
+function formatDate(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString('fr-FR', { day:'2-digit', month:'long', year:'numeric' });
+}
+// Liste des prochains prélèvements (mensuels) à partir de la date donnée par PayPal
+function nextBillingDates(firstIso, count){
+  const out = [];
+  if(!firstIso) return out;
+  const d = new Date(firstIso);
+  for(let i=0;i<count;i++){
+    out.push(new Date(d));
+    d.setMonth(d.getMonth()+1);
+  }
+  return out;
+}
+async function loadAccount(){
+  const s = getSession();
+  const msg = document.getElementById('accMessage');
+  msg.textContent = '';
+  if(!s || !s.token){ goToCodeLogin(); return; }
+  try{
+    const r = await fetch(API_URL + '/account', { headers:{ Authorization:'Bearer ' + s.token } });
+    if(r.status === 401){ localStorage.removeItem('flavio_session'); goToCodeLogin(); return; }
+    const d = await r.json();
+    document.getElementById('accName').textContent = ((d.first_name||'') + ' ' + (d.last_name||'')).trim() || '—';
+    document.getElementById('accEmail').textContent = d.email || '—';
+    document.getElementById('accPlan').textContent = d.plan || 'Flavio Home La Totale';
+    const active = d.status === 'active';
+    document.getElementById('accStatus').textContent = active ? 'Actif' : 'Résilié';
+    document.getElementById('accCancelBtn').style.display = active ? '' : 'none';
+    const ul = document.getElementById('accBills');
+    ul.innerHTML = '';
+    if(active && d.next_billing_time){
+      nextBillingDates(d.next_billing_time, 6).forEach(dt => {
+        const li = document.createElement('li');
+        li.textContent = formatDate(dt);
+        ul.appendChild(li);
+      });
+    } else if(!active){
+      ul.innerHTML = '<li>Aucun prélèvement prévu</li>';
+    }
+  }catch(e){
+    msg.textContent = 'Impossible de charger votre compte. Réessayez.';
+  }
+}
+async function cancelSubscription(){
+  const s = getSession();
+  const msg = document.getElementById('accMessage');
+  if(!s) return;
+  if(!confirm('Résilier votre abonnement ? Vous n\'aurez plus accès aux vidéos.')) return;
+  msg.textContent = 'Résiliation en cours…';
+  try{
+    const r = await fetch(API_URL + '/account/cancel', {
+      method:'POST', headers:{ Authorization:'Bearer ' + s.token }
+    });
+    if(!r.ok){ msg.textContent = 'La résiliation n\'a pas pu être faite. Réessayez.'; return; }
+    msg.textContent = 'Votre abonnement est résilié.';
+    loadAccount();
+  }catch(e){
+    msg.textContent = 'Connexion impossible. Réessayez.';
+  }
+}
+async function logoutAccount(){
+  const s = getSession();
+  try{
+    if(s) await fetch(API_URL + '/logout', { method:'POST', headers:{ Authorization:'Bearer ' + s.token } });
+  }catch(e){}
+  localStorage.removeItem('flavio_session');
+  localStorage.removeItem('luminor_account');
+  goToCodeLogin();
+}
+
 // ══════════════════════════════════════════
 //  CONNEXION PAR CODE (vérifiée par le serveur)
 // ══════════════════════════════════════════
 const API_URL = 'https://flavio-home.flaviohome3.workers.dev';
+// Ajoute automatiquement les tirets : VID-XXXX-XXXX
+function formatAccessCode(input){
+  let raw = (input.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (raw.startsWith('VID')) raw = raw.slice(3);
+  raw = raw.slice(0, 8);
+  let out = 'VID';
+  if (raw.length > 0) out += '-' + raw.slice(0, 4);
+  if (raw.length > 4) out += '-' + raw.slice(4, 8);
+  input.value = out;
+}
+
 function goToCodeLogin(){
   document.body.classList.remove('has-bottom-nav');
   showScreen('codeScreen');
@@ -8341,7 +8486,7 @@ function goToCodeLogin(){
 async function submitAccessCode(){
   const input=document.getElementById('accessCode');
   const msg=document.getElementById('codeMessage');
-  const code=(input.value||'').trim().toUpperCase();
+  const code=(input.value||'').trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');
   if(!code){ msg.textContent='Saisissez votre code.'; return; }
   msg.textContent='Vérification…';
   try{
@@ -8450,7 +8595,14 @@ function renderPayPalButton(){
 // ══════════════════════════════════════════
 //  SCREENS
 function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
-function goToProfiles(){document.body.classList.remove('has-bottom-nav');showScreen('profilesScreen');renderProfiles();initProfilesHero();}
+function goToProfiles(){
+  // Pas de session = pas d'accès au contenu : on renvoie vers la page du code
+  if(!getSession() || !getSession().token){ goToCodeLogin(); return; }
+  document.body.classList.remove('has-bottom-nav');
+  showScreen('profilesScreen');
+  renderProfiles();
+  initProfilesHero();
+}
 function updateBannerHeight(){
   const b=document.getElementById('promoBanner');
   if(!b) return;
@@ -13676,15 +13828,9 @@ function isMobileApp(){
   return window.matchMedia('(max-width:768px)').matches;
 }
 
-// Les 6 vidéos d'intro possibles (une est choisie au hasard à chaque lancement,
-// sur ordinateur comme sur l'app mobile).
+// Jingle d'intro unique (le jingle de base, toujours le même).
 const INTRO_VIDEOS = [
-  "https://files.catbox.moe/ntl4wk.mp4",
-  "https://files.catbox.moe/wkgiac.mp4",
-  "https://files.catbox.moe/b43lrb.mp4",
-  "https://files.catbox.moe/q0e5o6.mp4",
-  "https://files.catbox.moe/pnz6s1.mp4",
-  "https://files.catbox.moe/dufzf9.mp4"
+  "https://files.catbox.moe/ntl4wk.mp4"
 ];
 
 // Choisit le backdrop adapté à l'appareil (mobile vs ordinateur).
@@ -17056,6 +17202,14 @@ function imageDataToDataURL(imageData) {
 .plans-title { font-family:'Canal',sans-serif; font-size:clamp(2.2rem,5vw,4rem); font-weight:900; line-height:1.1; margin-bottom:16px; text-shadow:0 4px 30px rgba(0,0,0,0.8); color:#fff; word-break:break-word; }
 @media (max-width: 600px) { .plans-title { font-size:1.65rem; } }
 .plan-card .plan-trial { font-size:1.15rem; line-height:1.4; }
+.pw-wrap { position:relative; }
+.pw-wrap input { padding-right:44px !important; }
+.pw-toggle { position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; padding:6px; color:rgba(255,255,255,0.7); display:flex; align-items:center; justify-content:center; }
+.pw-toggle:hover { color:#fff; }
+.pw-toggle svg { width:20px; height:20px; }
+.acc-row { display:flex; justify-content:space-between; gap:16px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08); }
+.acc-row span { color:var(--muted); }
+.acc-row strong { color:#fff; text-align:right; word-break:break-word; }
 </style>
 </body>
 </html>
