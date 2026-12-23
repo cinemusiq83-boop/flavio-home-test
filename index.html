@@ -8536,6 +8536,12 @@ async function startCryptoCheckout(){
 
 // Retour de PayPal : on n'ouvre la page de code qu'après un paiement
 window.addEventListener('load', ()=>{
+  // Retour de crypto-gate : le statut dans l'adresse est indicatif, seul le webhook valide l'accès
+  const qp = new URLSearchParams(location.search);
+  if(qp.get('status') === 'paid' || qp.get('paymentId')){
+    const showPaid = ()=>{ const m=document.getElementById('codeMessage'); if(m && document.getElementById('codeScreen').classList.contains('active')) m.textContent='Merci pour votre paiement ! Votre code vous sera envoyé par e-mail dans quelques minutes.'; };
+    setTimeout(showPaid, 400);
+  }
   let pendingPay = false;
   try{ pendingPay = localStorage.getItem('flavio_pending_payment') === '1'; localStorage.removeItem('flavio_pending_payment'); }catch(e){}
   if(pendingPay && !location.hash){
