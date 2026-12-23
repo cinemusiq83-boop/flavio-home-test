@@ -8524,7 +8524,10 @@ async function startCryptoCheckout(){
       })
     });
     const d = await r.json().catch(()=>({}));
-    if(d.url){ window.location.replace(d.url); return; }
+    if(d.url){
+      try{ localStorage.setItem('flavio_pending_payment','1'); }catch(e){}
+      window.location.replace(d.url); return;
+    }
     msg.textContent = 'Paiement impossible pour le moment. Réessayez.';
   }catch(e){
     msg.textContent = 'Connexion impossible. Réessayez.';
@@ -8533,6 +8536,14 @@ async function startCryptoCheckout(){
 
 // Retour de PayPal : on n'ouvre la page de code qu'après un paiement
 window.addEventListener('load', ()=>{
+  let pendingPay = false;
+  try{ pendingPay = localStorage.getItem('flavio_pending_payment') === '1'; localStorage.removeItem('flavio_pending_payment'); }catch(e){}
+  if(pendingPay && !location.hash){
+    goToCodeLogin();
+    const m = document.getElementById('codeMessage');
+    if(m) m.textContent = 'Si vous avez payé, saisissez le code reçu par e-mail (quelques minutes).';
+    return;
+  }
   if(new URLSearchParams(location.search).get('subscribed') === '1'){
     goToCodeLogin();
     const m = document.getElementById('codeMessage');
