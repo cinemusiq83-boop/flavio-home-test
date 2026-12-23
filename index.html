@@ -8459,6 +8459,7 @@ async function logoutAccount(){
   }catch(e){}
   localStorage.removeItem('flavio_session');
   localStorage.removeItem('luminor_account');
+  localStorage.removeItem('luminor_profiles');
   goToCodeLogin();
 }
 
@@ -17264,5 +17265,21 @@ function imageDataToDataURL(imageData) {
 .acc-row span { color:var(--muted); }
 .acc-row strong { color:#fff; text-align:right; word-break:break-word; }
 </style>
+<script>
+/* Dissuasion légère uniquement : le navigateur doit recevoir le code pour l'afficher,
+   donc cela ne protège pas réellement le contenu. */
+(function(){
+  const isField = t => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+  document.addEventListener('contextmenu', e => { if(!isField(e.target)) e.preventDefault(); });
+  document.addEventListener('keydown', e => {
+    const k = (e.key || '').toLowerCase();
+    const ctrl = e.ctrlKey || e.metaKey;
+    if(k === 'f12' || (ctrl && e.shiftKey && ['i','j','c'].includes(k)) || (ctrl && ['u','s'].includes(k))){
+      e.preventDefault();
+    }
+  });
+  document.addEventListener('dragstart', e => { if(!isField(e.target)) e.preventDefault(); });
+})();
+</script>
 </body>
 </html>
