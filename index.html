@@ -1988,7 +1988,11 @@ body.tv-mode .player-overlay.open .mobile-ep-ui { display:none !important; }
       <div class="plan-name">Flavio Home La Totale</div>
       <div class="plan-price plan-trial">Essai gratuit pendant 7 jours puis 5,99 €</div>
       <div class="plan-noengage">Sans engagement</div>
-      <div class="plan-noengage" style="color:#fff;font-size:1rem;line-height:1.5;margin:0 0 8px;">Pour paiement, passez par <strong>Wero</strong> et indiquez l'adresse e-mail <strong>flaviohome3@gmail.com</strong>.<br>Un code vous sera donné dans les minutes ou heures qui suivront, afin d'accéder à votre contenu en le rentrant dans la page se connecter !</div>
+      <div class="plan-noengage" style="color:#fff;font-size:1rem;line-height:1.5;margin:0 0 12px;">Paiement sécurisé en cryptomonnaie via <strong>crypto-gate.cc</strong>.<br>Votre code d'accès vous sera envoyé par e-mail dès que le paiement est confirmé.</div>
+      <input id="subscribeEmail" type="email" placeholder="Votre adresse e-mail" autocomplete="email"
+        style="width:100%;box-sizing:border-box;padding:14px;margin-bottom:12px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:#fff;font-size:1rem;">
+      <button class="btn-gold" onclick="startCryptoCheckout()" style="width:100%;">Payer en crypto</button>
+      <div id="paypal-message" class="plan-noengage" style="margin-top:14px;min-height:1.2em;"></div>
     </div>
     <div class="plan-section">
       <h3>Chaînes et plateformes</h3>
@@ -2044,8 +2048,6 @@ body.tv-mode .player-overlay.open .mobile-ep-ui { display:none !important; }
       <div class="acc-row"><span>E-mail</span><strong id="accEmail">…</strong></div>
       <div class="acc-row"><span>Abonnement</span><strong id="accPlan">…</strong></div>
       <div class="acc-row"><span>Statut</span><strong id="accStatus">…</strong></div>
-      <div style="margin:22px 0 8px;font-weight:600;">Prochains prélèvements</div>
-      <ul id="accBills" style="margin:0 0 22px;padding-left:20px;color:var(--muted);line-height:1.8;"></ul>
       <button class="btn-gold" id="accCancelBtn" onclick="cancelSubscription()" style="width:100%;">Résilier mon abonnement</button>
       <button onclick="goToProfiles()" style="width:100%;margin-top:12px;background:none;border:1px solid rgba(255,255,255,0.25);color:#fff;padding:12px;border-radius:4px;cursor:pointer;">Retour aux profils</button>
       <button onclick="logoutAccount()" style="width:100%;margin-top:12px;background:none;border:none;color:var(--muted);padding:8px;cursor:pointer;">Se déconnecter</button>
@@ -8394,17 +8396,6 @@ function formatDate(iso){
   const d = new Date(iso);
   return d.toLocaleDateString('fr-FR', { day:'2-digit', month:'long', year:'numeric' });
 }
-// Liste des prochains prélèvements (mensuels) à partir de la date donnée par PayPal
-function nextBillingDates(firstIso, count){
-  const out = [];
-  if(!firstIso) return out;
-  const d = new Date(firstIso);
-  for(let i=0;i<count;i++){
-    out.push(new Date(d));
-    d.setMonth(d.getMonth()+1);
-  }
-  return out;
-}
 async function loadAccount(){
   const s = getSession();
   const msg = document.getElementById('accMessage');
@@ -8420,37 +8411,23 @@ async function loadAccount(){
     const active = d.status === 'active';
     document.getElementById('accStatus').textContent = active ? 'Actif' : 'Résilié';
     document.getElementById('accCancelBtn').style.display = active ? '' : 'none';
-    const ul = document.getElementById('accBills');
-    ul.innerHTML = '';
-    if(active && d.next_billing_time){
-      nextBillingDates(d.next_billing_time, 6).forEach(dt => {
-        const li = document.createElement('li');
-        li.textContent = formatDate(dt);
-        ul.appendChild(li);
-      });
-    } else if(!active){
-      ul.innerHTML = '<li>Aucun prélèvement prévu</li>';
-    }
   }catch(e){
     msg.textContent = 'Impossible de charger votre compte. Réessayez.';
   }
 }
-async function cancelSubscription(){
-  const s = getSession();
+function cancelSubscription(){
+  const name = document.getElementById('accName').textContent.trim();
+  const email = document.getElementById('accEmail').textContent.trim();
   const msg = document.getElementById('accMessage');
-  if(!s) return;
-  if(!confirm('Résilier votre abonnement ? Vous n\'aurez plus accès aux vidéos.')) return;
-  msg.textContent = 'Résiliation en cours…';
-  try{
-    const r = await fetch(API_URL + '/account/cancel', {
-      method:'POST', headers:{ Authorization:'Bearer ' + s.token }
-    });
-    if(!r.ok){ msg.textContent = 'La résiliation n\'a pas pu être faite. Réessayez.'; return; }
-    msg.textContent = 'Votre abonnement est résilié.';
-    loadAccount();
-  }catch(e){
-    msg.textContent = 'Connexion impossible. Réessayez.';
-  }
+  if(!confirm('Envoyer une demande de résiliation de votre abonnement ?')) return;
+  const subject = 'Demande de résiliation - Flavio Home';
+  const body = 'Bonjour,\n\nJe souhaite résilier mon abonnement Flavio Home.\n\n'
+    + 'Nom et prénom : ' + name + '\n'
+    + 'E-mail : ' + email + '\n\n'
+    + 'Merci.';
+  window.location.href = 'mailto:flaviohome3@gmail.com?subject=' + encodeURIComponent(subject)
+    + '&body=' + encodeURIComponent(body);
+  msg.textContent = 'Votre demande de résiliation est prête à être envoyée par e-mail.';
 }
 async function logoutAccount(){
   const s = getSession();
@@ -8518,28 +8495,33 @@ const PAYPAL_CLIENT_ID = 'BAAtHoYLjGfoI1uI5HdFAEls-1U2VzR8rNqzPPOXb7iDO5FPeiXiGy
 const PAYPAL_PLAN_ID = 'P-1NR19184S4598574DNMUDA3I'; // à remplacer par le plan P-... créé dans PayPal
 let paypalRendered = false;
 
-// Crée l'abonnement côté serveur, puis redirige dans le même onglet vers PayPal
-async function startSubscription(){
+// Crée une facture crypto-gate côté serveur (clé API secrète jamais dans le navigateur),
+// puis redirige le client vers la page de paiement crypto-gate.
+async function startCryptoCheckout(){
   const msg = document.getElementById('paypal-message');
   const email = (document.getElementById('subscribeEmail').value || '').trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
     msg.textContent = 'Saisissez une adresse e-mail valide.';
     return;
   }
-  msg.textContent = 'Redirection vers PayPal…';
+  msg.textContent = 'Redirection vers le paiement crypto…';
   try{
-    const r = await fetch(API_URL + '/subscribe', {
+    const r = await fetch(API_URL + '/crypto-checkout', {
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body: JSON.stringify({
         email,
         prenom: (pendingSignup && pendingSignup.prenom) || '',
-        nom: (pendingSignup && pendingSignup.nom) || ''
+        nom: (pendingSignup && pendingSignup.nom) || '',
+        plan: 'la-totale',
+        montant: '5.99',
+        devise: 'EUR',
+        return_url: location.origin + location.pathname + '?subscribed=1'
       })
     });
     const d = await r.json().catch(()=>({}));
     if(d.url){ window.location.href = d.url; return; }
-    msg.textContent = 'Abonnement impossible pour le moment. Réessayez.';
+    msg.textContent = 'Paiement impossible pour le moment. Réessayez.';
   }catch(e){
     msg.textContent = 'Connexion impossible. Réessayez.';
   }
@@ -8559,7 +8541,6 @@ const PLANS_SLUG = 'choisissez-votre-offre';
 function goToPlans(){
   document.body.classList.remove('has-bottom-nav');
   showScreen('plansScreen');
-  renderPayPalButton();
   const em = document.getElementById('subscribeEmail');
   if(em && pendingSignup && pendingSignup.email && !em.value) em.value = pendingSignup.email;
   try{
@@ -8978,7 +8959,7 @@ function pageCloseHash(){
 function pageRoute(){
   const modal = document.getElementById('filmModal');
   const slug = decodeURIComponent((location.hash||'').slice(1));
-  if (slug === PLANS_SLUG){ showScreen('plansScreen'); renderPayPalButton(); return; }
+  if (slug === PLANS_SLUG){ showScreen('plansScreen'); return; }
   if (!slug){
     if (modal && modal.classList.contains('open')){ _pagePushed = false; closeFilmModal(true); }
     return;
