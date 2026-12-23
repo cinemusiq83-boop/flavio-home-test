@@ -1986,12 +1986,12 @@ body.tv-mode .player-overlay.open .mobile-ep-ui { display:none !important; }
     <div class="plans-sub">Une seule étape avant de découvrir Flavio Home</div>
     <div class="plan-card">
       <div class="plan-name">Flavio Home La Totale</div>
-      <div class="plan-price plan-trial">Essai gratuit pendant 7 jours puis 5,99 €</div>
-      <div class="plan-noengage">Sans engagement</div>
-      <div class="plan-noengage" style="color:#fff;font-size:1rem;line-height:1.5;margin:0 0 12px;">Paiement sécurisé en cryptomonnaie via <strong>crypto-gate.cc</strong>.<br>Votre code d'accès vous sera envoyé par e-mail dès que le paiement est confirmé.</div>
+      <div class="plan-price plan-trial">19,99 € par an</div>
+      <div class="plan-noengage">Accès pendant 1 an</div>
+      <div class="plan-noengage" style="color:#fff;font-size:1rem;line-height:1.5;margin:0 0 12px;">Paiement sécurisé par <strong>carte bancaire</strong> ou <strong>Apple Pay</strong>.<br>Votre code d'accès vous sera envoyé par e-mail dès que le paiement est confirmé.</div>
       <input id="subscribeEmail" type="email" placeholder="Votre adresse e-mail" autocomplete="email"
         style="width:100%;box-sizing:border-box;padding:14px;margin-bottom:12px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:#fff;font-size:1rem;">
-      <button class="btn-gold" onclick="startCryptoCheckout()" style="width:100%;">Payer en crypto</button>
+      <button class="btn-gold" onclick="startCryptoCheckout()" style="width:100%;">Payer 19,99 €</button>
       <div id="paypal-message" class="plan-noengage" style="margin-top:14px;min-height:1.2em;"></div>
     </div>
     <div class="plan-section">
@@ -8319,6 +8319,8 @@ let currentFilmForVersion = null;
 // ══════════════════════════════════════════
 function toggleSignup(){
   isSignup=!isSignup;
+  if(isSignup) setScreenHash(PAGE_SLUGS.creerCompte);
+  else if(location.hash === '#' + PAGE_SLUGS.creerCompte){ try{ history.replaceState(null,'',location.pathname); }catch(e){} }
   document.getElementById('authTitle').textContent=isSignup?'Créer un compte':'Connexion';
   document.getElementById('signupFields').style.display=isSignup?'block':'none';
   document.getElementById('switchLink').innerHTML=isSignup?'Déjà un compte ? <span onclick="toggleSignup()">Se connecter</span>':'Pas encore inscrit ? <span onclick="toggleSignup()">Créer un compte</span>';
@@ -8390,6 +8392,7 @@ function goToAccount(){
   if(!getSession() || !getSession().token){ goToCodeLogin(); return; }
   document.body.classList.remove('has-bottom-nav');
   showScreen('accountScreen');
+  setScreenHash(PAGE_SLUGS.compte);
   loadAccount();
 }
 function formatDate(iso){
@@ -8457,6 +8460,7 @@ function formatAccessCode(input){
 function goToCodeLogin(){
   document.body.classList.remove('has-bottom-nav');
   showScreen('codeScreen');
+  setScreenHash(PAGE_SLUGS.code);
   const m=document.getElementById('codeMessage'); if(m) m.textContent='';
   setTimeout(()=>{ const i=document.getElementById('accessCode'); if(i) i.focus(); }, 50);
 }
@@ -8514,7 +8518,7 @@ async function startCryptoCheckout(){
         prenom: (pendingSignup && pendingSignup.prenom) || '',
         nom: (pendingSignup && pendingSignup.nom) || '',
         plan: 'la-totale',
-        montant: '5.99',
+        montant: '19.99',
         devise: 'EUR',
         return_url: location.origin + location.pathname + '?subscribed=1'
       })
@@ -8537,14 +8541,31 @@ window.addEventListener('load', ()=>{
   }
 });
 
-const PLANS_SLUG = 'choisissez-votre-offre';
+// Noms (hash) des pages : https://flavio-home.fr/#nom-de-la-page
+const PAGE_SLUGS = {
+  creerCompte: 'creer-un-compte',
+  abonnement: 'choisissez-votre-abonnement',
+  code: 'entrer-votre-code',
+  compte: 'mon-compte',
+  profil: 'choisissez-votre-profil',
+  accueil: 'accueil',
+  tv: 'tv',
+  joyeuses: 'joyeuses-fetes',
+  chaines: 'chaines',
+  rechercher: 'rechercher'
+};
+const PLANS_SLUG = PAGE_SLUGS.abonnement;
+// Met à jour l'adresse sans recharger la page
+function setScreenHash(slug){
+  try{ if(location.hash !== '#' + slug) history.pushState(null, '', '#' + slug); }catch(e){}
+}
 function goToPlans(){
   document.body.classList.remove('has-bottom-nav');
   showScreen('plansScreen');
   const em = document.getElementById('subscribeEmail');
   if(em && pendingSignup && pendingSignup.email && !em.value) em.value = pendingSignup.email;
   try{
-    if(location.hash !== '#' + PLANS_SLUG) history.pushState(null, '', '#' + PLANS_SLUG);
+    setScreenHash(PLANS_SLUG);
   }catch(e){}
 }
 
@@ -8581,6 +8602,7 @@ function goToProfiles(){
   if(!getSession() || !getSession().token){ goToCodeLogin(); return; }
   document.body.classList.remove('has-bottom-nav');
   showScreen('profilesScreen');
+  setScreenHash(PAGE_SLUGS.profil);
   renderProfiles();
   initProfilesHero();
 }
@@ -8959,7 +8981,16 @@ function pageCloseHash(){
 function pageRoute(){
   const modal = document.getElementById('filmModal');
   const slug = decodeURIComponent((location.hash||'').slice(1));
-  if (slug === PLANS_SLUG){ showScreen('plansScreen'); return; }
+  if (slug === PAGE_SLUGS.creerCompte){ if(!isSignup) toggleSignup(); showScreen('loginScreen'); return; }
+  if (slug === PAGE_SLUGS.abonnement){ showScreen('plansScreen'); return; }
+  if (slug === PAGE_SLUGS.code){ goToCodeLogin(); return; }
+  if (slug === PAGE_SLUGS.compte){ goToAccount(); return; }
+  if (slug === PAGE_SLUGS.profil){ goToProfiles(); return; }
+  if (slug === PAGE_SLUGS.accueil){ if(typeof bnGoAccueil==='function') bnGoAccueil(); return; }
+  if (slug === PAGE_SLUGS.tv){ if(typeof bnGoTV==='function') bnGoTV(); return; }
+  if (slug === PAGE_SLUGS.chaines){ if(typeof bnGoChaines==='function') bnGoChaines(); return; }
+  if (slug === PAGE_SLUGS.joyeuses){ if(typeof bnGoJoyeuses==='function') bnGoJoyeuses(); return; }
+  if (slug === PAGE_SLUGS.rechercher){ if(typeof bnOpenSearch==='function') bnOpenSearch(); return; }
   if (!slug){
     if (modal && modal.classList.contains('open')){ _pagePushed = false; closeFilmModal(true); }
     return;
@@ -9559,6 +9590,7 @@ function openPlayerDirect(m, titleOverride) {
 //  NAVIGATION TABS
 // ══════════════════════════════════════════
 function showTab(tab, el){
+  if(['accueil','tv','chaines'].indexOf(tab) !== -1) setScreenHash(tab);
   currentTab=tab;
   document.querySelectorAll('.nav-links a').forEach(a=>a.classList.remove('active'));
   if(el) el.classList.add('active');
@@ -13724,6 +13756,7 @@ function handleMobileSearch(query){
 }
 
 function openMobileSearch(){
+  setScreenHash(PAGE_SLUGS.rechercher);
   const screen = document.getElementById('mobileSearchScreen');
   const input = document.getElementById('mobileSearchInput');
   input.value = '';
@@ -13746,6 +13779,7 @@ function mssGoHome(){ if(typeof bnGoAccueil==='function') bnGoAccueil(); else cl
 
 let _mssCloseTimer=null;
 function closeMobileSearch(){
+  if(location.hash === '#' + PAGE_SLUGS.rechercher){ try{ history.replaceState(null,'',location.pathname+'#'+PAGE_SLUGS.accueil); }catch(e){} }
   const screen = document.getElementById('mobileSearchScreen');
   if(!screen.classList.contains('open') || screen.classList.contains('closing')) return;
   const input = document.getElementById('mobileSearchInput');
@@ -14732,6 +14766,7 @@ const joyeusesPage = {
 };
 
 function openJoyeuses(el){
+  setScreenHash(PAGE_SLUGS.joyeuses);
   document.querySelectorAll('.nav-links a').forEach(a=>a.classList.remove('active'));
   if(el) el.classList.add('active');
   openJoyeusesPage();
