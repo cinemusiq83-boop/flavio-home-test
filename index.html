@@ -2048,6 +2048,10 @@ body.tv-mode .player-overlay.open .mobile-ep-ui { display:none !important; }
       <div class="acc-row"><span>E-mail</span><strong id="accEmail">…</strong></div>
       <div class="acc-row"><span>Abonnement</span><strong id="accPlan">…</strong></div>
       <div class="acc-row"><span>Statut</span><strong id="accStatus">…</strong></div>
+      <div class="acc-row"><span>Début de l'abonnement</span><strong id="accStart">…</strong></div>
+      <div class="acc-row"><span>Fin de l'abonnement</span><strong id="accEnd">…</strong></div>
+      <button class="btn-gold" id="accRenewBtn" onclick="renewSubscription()" style="width:100%;margin-top:14px;display:none;">Recommencer mon abonnement</button>
+      <div id="accRenewInfo" class="plan-noengage" style="margin-top:10px;display:none;"></div>
       <button class="btn-gold" id="accCancelBtn" onclick="cancelSubscription()" style="width:100%;">Résilier mon abonnement</button>
       <button onclick="goToProfiles()" style="width:100%;margin-top:12px;background:none;border:1px solid rgba(255,255,255,0.25);color:#fff;padding:12px;border-radius:4px;cursor:pointer;">Retour aux profils</button>
       <button onclick="logoutAccount()" style="width:100%;margin-top:12px;background:none;border:none;color:var(--muted);padding:8px;cursor:pointer;">Se déconnecter</button>
@@ -8414,9 +8418,25 @@ async function loadAccount(){
     const active = d.status === 'active';
     document.getElementById('accStatus').textContent = active ? 'Actif' : 'Résilié';
     document.getElementById('accCancelBtn').style.display = active ? '' : 'none';
+    document.getElementById('accStart').textContent = d.started_at ? formatDate(d.started_at) : '—';
+    document.getElementById('accEnd').textContent = d.expires_at ? formatDate(d.expires_at) : 'Sans fin';
+    // Renouvellement proposé 7 jours avant la fin de l'abonnement
+    const WEEK = 7 * 24 * 3600 * 1000;
+    const msLeft = d.expires_at ? new Date(d.expires_at).getTime() - Date.now() : Infinity;
+    const canRenew = active && msLeft <= WEEK;
+    document.getElementById('accRenewBtn').style.display = canRenew ? '' : 'none';
+    const info = document.getElementById('accRenewInfo');
+    info.style.display = canRenew ? '' : 'none';
+    info.textContent = 'Votre abonnement se termine bientôt. Vous pouvez le recommencer pour 19,99 € par an.';
+    window._accountData = d;
   }catch(e){
     msg.textContent = 'Impossible de charger votre compte. Réessayez.';
   }
+}
+function renewSubscription(){
+  const d = window._accountData || {};
+  pendingSignup = { email: (d.email || '').toLowerCase(), prenom: d.first_name || '', nom: d.last_name || '' };
+  goToPlans();
 }
 function cancelSubscription(){
   const name = document.getElementById('accName').textContent.trim();
