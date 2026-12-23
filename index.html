@@ -2026,8 +2026,9 @@ body.tv-mode .player-overlay.open .mobile-ep-ui { display:none !important; }
 </div>
 
 <!-- ═══ CONNEXION PAR CODE ═══ -->
-<div id="codeScreen" class="screen">
-  <div class="plans-box">
+<div id="codeScreen" class="screen" style="position:relative;align-items:center;justify-content:center;">
+  <button onclick="showScreen('loginScreen');setScreenHash(PAGE_SLUGS.creerCompte);" aria-label="Retour" style="position:absolute;top:20px;left:20px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,0.18);background:rgba(10,10,16,0.75);color:#fff;font-size:1.4rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">&#8592;</button>
+  <div class="plans-box" style="margin:auto;">
     <div class="plans-title">Rentrer votre code</div>
     <div class="plans-sub">Saisissez le code reçu par e-mail après votre abonnement</div>
     <div class="plan-card">
