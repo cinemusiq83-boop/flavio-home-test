@@ -8524,7 +8524,7 @@ async function startCryptoCheckout(){
       })
     });
     const d = await r.json().catch(()=>({}));
-    if(d.url){ window.location.href = d.url; return; }
+    if(d.url){ window.location.replace(d.url); return; }
     msg.textContent = 'Paiement impossible pour le moment. Réessayez.';
   }catch(e){
     msg.textContent = 'Connexion impossible. Réessayez.';
