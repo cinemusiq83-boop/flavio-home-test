@@ -2734,6 +2734,7 @@ body.tv-mode .player-overlay.open .mobile-ep-ui { display:none !important; }
 //  FILM METADATA
 // ══════════════════════════════════════════
 const filmMeta = {
+1115: { desc:"Plongé dans un univers de magie, d'amitié et d'aventure, Harry Potter doit faire ses preuves face au sorcier le plus maléfique qui soit.", director:"Mark Mylod", cast:"Dominic McLaughlin, Arabella Stanton, Alastair Stout", year:"", duration:"", country:"États-Unis", logo:"https://thumb.canalplus.pro/http/unsafe/760x428/filters:quality(80)/media.prod.hawc.canal.aws.io-cplus.net/f9254d03199f65ccfdfa2533d891ac23.png", backdrop:"https://thumb.canalplus.pro/http/unsafe/2880x1620/filters:quality(80)/media.prod.hawc.canal.aws.io-cplus.net/6d2ed4ec834c8c79341897da8864c26c.jpg" },
 1114:{
   desc:"Après avoir retrouvé leur apparence humaine, les habitants du château préparent Noël. Ils se souviennent du précédent, quand Belle était prisonnière de la Bête.",
   director:"Andy Knight",
@@ -7939,7 +7940,8 @@ seasons:[
         {label:"Épisode 1",src:"https://vidzy.org/serie/37854/23/1/vf",embed:true},{label:"Épisode 2",src:"https://vidzy.org/serie/37854/23/2/vf",embed:true},{label:"Épisode 3",src:"https://vidzy.org/serie/37854/23/3/vf",embed:true},{label:"Épisode 4",src:"https://vidzy.org/serie/37854/23/4/vf",embed:true},{label:"Épisode 5",src:"https://vidzy.org/serie/37854/23/5/vf",embed:true},{label:"Épisode 6",src:"https://vidzy.org/serie/37854/23/6/vf",embed:true},{label:"Épisode 7",src:"https://vidzy.org/serie/37854/23/7/vf",embed:true},{label:"Épisode 8",src:"https://vidzy.org/serie/37854/23/8/vf",embed:true},{label:"Épisode 9",src:"https://vidzy.org/serie/37854/23/9/vf",embed:true},{label:"Épisode 10",src:"https://vidzy.org/serie/37854/23/10/vf",embed:true},{label:"Épisode 11",src:"https://vidzy.org/serie/37854/23/11/vf",embed:true},{label:"Épisode 12",src:"https://vidzy.org/serie/37854/23/12/vf",embed:true},{label:"Épisode 13",src:"https://vidzy.org/serie/37854/23/13/vf",embed:true},{label:"Épisode 14",src:"https://vidzy.org/serie/37854/23/14/vf",embed:true},{label:"Épisode 15",src:"https://vidzy.org/serie/37854/23/15/vf",embed:true},{label:"Épisode 16",src:"https://vidzy.org/serie/37854/23/16/vf",embed:true},{label:"Épisode 17",src:"https://vidzy.org/serie/37854/23/17/vf",embed:true},{label:"Épisode 18",src:"https://vidzy.org/serie/37854/23/18/vf",embed:true},{label:"Épisode 19",src:"https://vidzy.org/serie/37854/23/19/vf",embed:true},{label:"Épisode 20",src:"https://vidzy.org/serie/37854/23/20/vf",embed:true},{label:"Épisode 21",src:"https://vidzy.org/serie/37854/23/21/vf",embed:true},{label:"Épisode 22",src:"https://vidzy.org/serie/37854/23/22/vf",embed:true},{label:"Épisode 23",src:"https://vidzy.org/serie/37854/23/23/vf",embed:true},{label:"Épisode 24",src:"https://vidzy.org/serie/37854/23/24/vf",embed:true},{label:"Épisode 25",src:"https://vidzy.org/serie/37854/23/25/vf",embed:true},{label:"Épisode 26",src:"https://vidzy.org/serie/37854/23/26/vf",embed:true}
       ]}
     ]
-  }
+  },
+  {id:1115,title:"Harry Potter A L'Ecole Des Sorciers",genre:"Fantastique",type:"serie",thumb:"https://images.justwatch.com/poster/346761983/s718/saison-1.jpg",backdrop:"https://thumb.canalplus.pro/http/unsafe/2880x1620/filters:quality(80)/media.prod.hawc.canal.aws.io-cplus.net/6d2ed4ec834c8c79341897da8864c26c.jpg",seasons:[{label:"Saison 1",episodes:[{label:"Épisode 1",src:"https://vidzy.org/serie/224377/1/1/vf",embed:true},{label:"Épisode 2",src:"https://vidzy.org/serie/224377/1/2/vf",embed:true},{label:"Épisode 3",src:"https://vidzy.org/serie/224377/1/3/vf",embed:true},{label:"Épisode 4",src:"https://vidzy.org/serie/224377/1/4/vf",embed:true},{label:"Épisode 5",src:"https://vidzy.org/serie/224377/1/5/vf",embed:true},{label:"Épisode 6",src:"https://vidzy.org/serie/224377/1/6/vf",embed:true},{label:"Épisode 7",src:"https://vidzy.org/serie/224377/1/7/vf",embed:true},{label:"Épisode 8",src:"https://vidzy.org/serie/224377/1/8/vf",embed:true}]}],src:""},
 ];
 
 // TV Channels
@@ -8791,6 +8793,11 @@ let currentModalMovie = null;
 
 function showFilmModal(m) {
   if (!m) return;
+  if (m.type==='serie' && m.id===224377 && !m._vzTried) {
+    m._vzTried = true;
+    vzLoadSeriesSeasons(m, 224377).finally(() => showFilmModal(m));
+    return;
+  }
   currentModalMovie = m;
   vzPrefetch(m);
   pageOpenHash(m);
@@ -9685,11 +9692,15 @@ let heroSlideshowTimer = null;
 let heroProgressTimer = null;
 const HERO_DURATION = 5000; // 5 secondes
 
+// Série mise en avant en premier dans le hero (ID Movix)
+const HERO_FIRST_ID = 224377; // Harry Potter A L'Ecole Des Sorciers
+
 function initHeroSlideshow() {
-  // Onglet Séries : les 3 dernières séries ajoutées ; sinon les 3 derniers contenus ajoutés
-  heroSlides = (currentTab === 'series'
-    ? allContent.filter(m => m.type === 'serie')
-    : allContent).slice(0, 3);
+  // Onglet Séries : les séries ; sinon tous les contenus. La série HERO_FIRST_ID passe toujours en premier.
+  const base = currentTab === 'series' ? allContent.filter(m => m.type === 'serie') : allContent;
+  const first = base.find(m => m.id === HERO_FIRST_ID);
+  const rest = base.filter(m => m.id !== HERO_FIRST_ID);
+  heroSlides = (first ? [first, ...rest] : rest).slice(0, 3);
   heroFilm = heroSlides[0];
   heroSlideIndex = 0;
   buildSlideshowDots();
@@ -12376,6 +12387,26 @@ function vzResolveSerie(src){
     return u;
   });
 }
+// Charge automatiquement saisons et épisodes d'une série via l'API Movix (endpoint tv)
+async function vzLoadSeriesSeasons(m, tmdbId){
+  if (m.seasons && m.seasons.length) return;
+  const out = [];
+  for (let s = 1; s <= 30; s++){
+    let d;
+    try { d = await vzFetchJson(VZ_API_TV.replace('{id}', tmdbId).replace('{s}', s)); }
+    catch(e){ break; }
+    const nums = Object.keys(d.episodes || {});
+    if (!nums.length) break;
+    out.push({
+      label: 'Saison ' + s,
+      episodes: nums.map(n => ({
+        label: 'Épisode ' + n,
+        src: 'https://vidzy.org/serie/' + tmdbId + '/' + s + '/' + n + '/vf'
+      }))
+    });
+  }
+  m.seasons = out;
+}
 // Préchargement : dès l'ouverture de la fiche, le lien est déjà prêt quand on clique sur lecture
 function vzPrefetch(m){
   try{
@@ -12473,6 +12504,7 @@ function loadMedia(frame,src,isEmbed){
 // ══════════════════════════════════════════
 // Table des bandes-annonces : id_film → YouTube video ID
 const trailerMap = {
+  1115: 'gckZozxZKo8', // Harry Potter A L'Ecole Des Sorciers
   1105: 'eglhzwE8NUo', // Wonka
   1103: 'uSmnMc8zawg', // Le Grinch
   // ── Films & Comédies ──────────────────────────────────────────
@@ -12745,6 +12777,7 @@ function getTrailerYtId(filmId) {
 //  pour activer l'effet sur d'autres fiches. Les deux formats sont détectés automatiquement.
 // ══════════════════════════════════════════
 const filmBgVideoMap = {
+  1115: 'https://replay-dshclear1-aka-canalplus.akamaized.net/wal/dash/clear/wildmoka/maxtrailerswildmoka/wildmoka.com_71851655408/01M9D1B3EJZD5Z060WWY3NN4ZM/w1_v_avcvbr_20_1080_1920_0_3500.mp4', // Harry Potter A L'Ecole Des Sorciers
   1107: 'https://tvod-dshclear1-aka-canalplus.akamaized.net/wal/dash/clear/mvs/canalplay/canalplay.com_64902_BA/01KCS9WKF31A874SQ56A7MC7Q3/w1_v_avcvbr_10_720_1280_0_2400.mp4', // Le Père Noël Est Une Ordure
   1105: 'https://replay-dshclear1-aka-canalplus.akamaized.net/wal/dash/clear/wildmoka/maxtrailerswildmoka/wildmoka.com_71823473458/01M9AWNV1ZERA1X5661GSWPCG2/w1_v_avcvbr_10_720_1280_0_2400.mp4',
   1104: 'https://tvod-dshclear1-aka-canalplus.akamaized.net/wal/dash/clear/mvs/canalplay/canalplay.com_10803_BA/01KGQ1MG7GDYQCT754DBSDCKEX/w1_v_avcvbr_0_540_960_0_1500.mp4',
@@ -13035,6 +13068,7 @@ const filmBgVideoMap = {
 // Les flux TVOD sont souvent vidéo seule : l'audio est un second fichier, lu en parallèle et resynchronisé sur la vidéo.
 // Ajoutez ici : id du film → url du fichier audio (.mp4 / .m4a).
 const filmBgAudioMap = {
+  1115: 'https://replay-dshclear1-aka-canalplus.akamaized.net/wal/dash/clear/wildmoka/maxtrailerswildmoka/wildmoka.com_71851655408/01M9D1B3EJZD5Z060WWY3NN4ZM/w1_a_aac_0_fra_0_1_128.mp4', // Harry Potter A L'Ecole Des Sorciers
   1107: 'https://tvod-dshclear1-aka-canalplus.akamaized.net/wal/dash/clear/mvs/canalplay/canalplay.com_64902_BA/01KCS9WKF31A874SQ56A7MC7Q3/w1_a_aac_0_fra_0_1_128.mp4', // Le Père Noël Est Une Ordure
   1105: 'https://replay-dshclear1-aka-canalplus.akamaized.net/wal/dash/clear/wildmoka/maxtrailerswildmoka/wildmoka.com_71823473458/01M9AWNV1ZERA1X5661GSWPCG2/w1_a_aac_0_fra_0_1_64.mp4',
   1104: 'https://tvod-dshclear1-aka-canalplus.akamaized.net/wal/dash/clear/mvs/canalplay/canalplay.com_10803_BA/01KGQ1MG7GDYQCT754DBSDCKEX/w1_a_aac_0_fra_0_0_64.mp4',
@@ -14157,7 +14191,8 @@ const platformContent = {
         983, // Premier Contact
         1067, 1068, // Ça
         1086, // Crystal Lake
-        1097 // Game Of Thrones
+        1097, // Game Of Thrones
+        1115 // Harry Potter A L'Ecole Des Sorciers
   ],
   // Hulu
   hulu: [866,  // West Side Story 2019
