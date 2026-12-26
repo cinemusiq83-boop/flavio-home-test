@@ -9711,10 +9711,14 @@ function buildSlideshowDots() {
   bar.innerHTML = heroSlides.map((_, i) => `<div class="hero-dot${i===0?' active':''}" id="hero-dot-${i}" onclick="goToHeroSlide(${i})"><div class="hero-dot-fill" id="hero-fill-${i}"></div></div>`).join('');
 }
 
+/* dernière saison d'une série (vide pour un film) */
+function heroSeasonLabel(f){ return (f && f.type === 'serie' && f.seasons && f.seasons.length) ? f.seasons[f.seasons.length - 1].label || '' : ''; }
+
 function setHeroSlide(idx, instant) {
   const film = heroSlides[idx];
   if (!film) return;
   heroFilm = film;
+  document.getElementById('heroContent').dataset.season = heroSeasonLabel(film);
   heroResetMobileState();
 
   const meta = filmMeta[film.id] || {};
@@ -9889,8 +9893,8 @@ function heroStartVideo(film) {
   if (a && audioUrl) {
     heroAudioUrl = audioUrl;
     a.src = audioUrl;
-    heroSoundOn = true;                        // tentative de son automatique
-    heroUpdateSoundBtn(true);
+    heroSoundOn = false;                       // sans son par défaut : l'utilisateur l'active
+    heroUpdateSoundBtn(false);
     const btn = document.getElementById('heroSoundBtn');
     if (btn) btn.classList.add('show');
     heroSyncAudio(true);
@@ -16478,6 +16482,34 @@ function setMediaSession(){
            padding:inherit; box-sizing:border-box; backface-visibility:hidden; -webkit-backface-visibility:hidden; pointer-events:none; }
 .hs-panel .hero-bg{ left:0; right:0; transition:none; }
 .hero.hs-active #heroBg, .hero.hs-active #heroContent{ visibility:hidden; }
+
+/* ── HERO MOBILE : carte 4:3, pastilles, tuiles ── */
+@media (max-width:768px){
+  :root { --hero-card-top:calc(env(safe-area-inset-top,0px) + 60px); --hero-card-side:16px; --hero-dots-h:56px; }
+  .hero { width:100%; max-width:560px; margin:0 auto; flex-shrink:0; box-sizing:border-box; min-height:0; padding:0; background:var(--dark);
+          height:calc(var(--hero-card-top) + (min(100vw,560px) - 32px) * 0.75 + var(--hero-dots-h)); }
+  .hero #heroBg,
+  .hs-track { inset:var(--hero-card-top) var(--hero-card-side) var(--hero-dots-h); border-radius:6px; overflow:hidden; }
+  .hs-panel { padding:0 12px 14px; }
+  .hs-panel .hero-bg { inset:0; }
+  .hero #heroContent { position:absolute; z-index:1; max-width:none; left:calc(var(--hero-card-side) + 12px); right:calc(var(--hero-card-side) + 12px); bottom:calc(var(--hero-dots-h) + 14px); }
+  .hs-panel .hero-content { max-width:none; width:100%; }
+  .hero-logo-img { max-width:48%; max-height:88px; margin-bottom:0; }
+  .hero .hero-btns { display:none !important; }
+  .hero-content[data-season]:not([data-season=""])::after { content:attr(data-season); display:block; margin-top:14px; font-family:'Canal',sans-serif; font-size:.95rem; font-weight:900; font-style:italic; text-transform:uppercase; color:#fff; }
+  .hero-sound-btn { right:calc(var(--hero-card-side) + 8px); bottom:calc(var(--hero-dots-h) + 48px); width:32px; height:32px; border:0; }
+  .hero-slideshow-bar { left:0; right:0; bottom:0; height:var(--hero-dots-h); justify-content:center; gap:10px; }
+  .hero-dot { width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,0.22); flex-shrink:0; }
+  .hero-dot:nth-last-child(2):not(.active) { width:6px; height:6px; }
+  .hero-dot:last-child:not(.active) { width:4px; height:4px; }
+  .hero-dot.active { width:25px; height:8px; border-radius:4px; background:rgba(255,255,255,0.22); }
+  .hero-dot-fill { background:#fff; border-radius:4px; }
+  .hero-dot.active .hero-dot-fill { min-width:8px; }
+  .hero-dot:not(.active) .hero-dot-fill { display:none; }
+  .cat-carousel { margin:-30px -20px 26px; }
+  .cat-track { padding:0 16px 8px; gap:8px; scroll-padding-left:16px; }
+  .cat-tile { width:114px; height:86px; border-radius:3px; border:0; }
+}
 </style>
 
 <script>
@@ -16518,7 +16550,7 @@ function setMediaSession(){
     panel.style.transform = 'translate3d(' + (pos*100) + '%,0,0)';
     const bg = document.createElement('div'); bg.className = 'hero-bg';
     bg.style.backgroundImage = "url('" + bgUrl + "')"; bg.style.opacity = '1';
-    const c = document.createElement('div'); c.className = 'hero-content';
+    const c = document.createElement('div'); c.className = 'hero-content'; c.dataset.season = heroSeasonLabel(film);
     const badge = realContent.querySelector('.hero-badge'); if(badge) c.appendChild(badge.cloneNode(true));
     const logo = document.createElement('img'); logo.className = 'hero-logo-img';
     const title = document.createElement('div'); title.className = 'hero-title'; title.textContent = film.title;
@@ -16622,6 +16654,13 @@ function setMediaSession(){
   hero.addEventListener('click', e=>{
     if(Date.now() < suppressUntil){ e.preventDefault(); e.stopPropagation(); }
   }, true);
+  /* mobile : toucher l'affiche ouvre la fiche du film affiché */
+  hero.addEventListener('click', e=>{
+    if(e.defaultPrevented || busy || !window.matchMedia('(max-width:768px)').matches) return;
+    if(e.target.closest('button, .hero-slideshow-bar, .hero-category-banners')) return;
+    if(!e.target.closest('#heroBg, #heroContent, .hs-track')) return;   // la marge autour de la carte ne fait rien
+    if(typeof heroFilm !== 'undefined' && heroFilm) playHeroFilm();
+  });
 })();
 </script>
 
